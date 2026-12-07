@@ -139,7 +139,3 @@ Planned improvements include:
 - Improved logging and application reliability.
 - Automated tests.
 - Evaluation dataset and classification accuracy analysis.
-
-## License
-
-This project is currently developed for educational and portfolio purposes.
