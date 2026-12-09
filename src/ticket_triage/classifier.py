@@ -3,6 +3,7 @@ import groq
 from .llm_client import chat_completion
 from .models import TicketClassification
 from time import sleep
+from .validation import validate_ticket_input
 
 system_prompt = '''
 ROLE:
@@ -71,7 +72,8 @@ response_format = {
 }
 
 def ticket_classification(user_prompt : str) -> TicketClassification:
-    response = chat_completion(system_prompt, user_prompt, response_format)
+    user_prompt_processed = validate_ticket_input(user_prompt)
+    response = chat_completion(system_prompt, user_prompt_processed, response_format)
 
     data = loads(response.choices[0].message.content)
     ticket = TicketClassification(**data)

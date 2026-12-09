@@ -1,6 +1,8 @@
 import pytest
+from unittest.mock import patch
 
 from src.ticket_triage.validation import validate_ticket_input
+from src.ticket_triage.classifier import ticket_classification
 
 def test_empty_space():
     with pytest.raises(ValueError):
@@ -34,3 +36,12 @@ def test_maximum_input():
 def test_input_stripping():
     result = validate_ticket_input("  My laptop is not working  ")
     assert result == "My laptop is not working"
+
+def test_invalid_input_does_not_call_llm():
+    with patch("src.ticket_triage.classifier.chat_completion") as mock_chat:
+        with pytest.raises(ValueError):
+            ticket_classification("")
+
+        mock_chat.assert_not_called()
+        # Verify chat_completion was never called
+        

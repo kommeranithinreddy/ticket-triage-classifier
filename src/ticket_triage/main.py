@@ -56,6 +56,8 @@ def main():
             except ValidationError as e:
                 print("The LLM response failed validation.")
                 print("Unable to process the classification.")
+            except ValueError as e:
+                print(f"Invalid ticket: {e}")
             except Exception as e:
                 print(f"An unexpected error occurred, error : {e}")
 
