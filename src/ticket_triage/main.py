@@ -1,6 +1,7 @@
 from .classifier import ticket_classification, get_retry_delay, wait_for_retry
 from groq import RateLimitError, APIConnectionError, APIStatusError, AuthenticationError, PermissionDeniedError, InternalServerError, BadRequestError, NotFoundError, UnprocessableEntityError, APITimeoutError
-
+from json import JSONDecodeError
+from pydantic import ValidationError
 
 
 greetings = '''
@@ -49,6 +50,12 @@ def main():
                 print("Please check and try again")
             except APIStatusError as e:
                 print(f"API Error ({e.status_code}): {e}")
+            except JSONDecodeError as e:
+                print("Unable to Process the LLM response")
+                print("The response was not valid JSON")
+            except ValidationError as e:
+                print("The LLM response failed validation.")
+                print("Unable to process the classification.")
             except Exception as e:
                 print(f"An unexpected error occurred, error : {e}")
 

@@ -1,8 +1,11 @@
 import groq
 
+from pydantic import ValidationError
+from json import JSONDecodeError
 from unittest.mock import Mock, patch
-from src.ticket_triage.classifier import get_retry_delay
+from src.ticket_triage.classifier import get_retry_delay, TicketClassification
 import src.ticket_triage.main as main_module
+
 
 def create_rate_limit_error(retry_after=None):
     error = Mock(spec=groq.RateLimitError)
@@ -204,3 +207,55 @@ def test_unexpected_error(capsys):
             main_module.main()
             captured = capsys.readouterr()
         assert "An unexpected error occurred, error : Run Time Error" in captured.out
+
+
+def test_invalid_json_response(capsys):
+    with patch.object(
+        main_module, 
+        "ticket_classification",
+        side_effect = JSONDecodeError(
+            "Json Decode Error",
+            "example.json",
+            1     
+        )):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "2"]):
+            main_module.main()
+            captured = capsys.readouterr()
+        assert "Unable to Process the LLM response" in captured.out
+        assert "The response was not valid JSON" in captured.out
+
+def test_invalid_validation(capsys):
+    with patch.object(
+        main_module, 
+        "ticket_classification",
+        side_effect = JSONDecodeError(
+            "Json Decode Error",
+            "example.json",
+            1     
+        )):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "2"]):
+            main_module.main()
+            captured = capsys.readouterr()
+        assert "Unable to Process the LLM response" in captured.out
+        assert "The response was not valid JSON" in captured.out
+
+def raise_validation_error(_):
+    return TicketClassification.model_validate({
+        "category": "Application",
+        "priority": "Urgent",
+        "needs_human": True
+    })
+
+
+def test_invalid_validation(capsys):
+    with patch.object(
+        main_module, 
+        "ticket_classification",
+        side_effect = raise_validation_error):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "2"]):
+            main_module.main()
+            captured = capsys.readouterr()
+        assert "The LLM response failed validation." in captured.out
+        assert "Unable to process the classification." in captured.out
+
+
