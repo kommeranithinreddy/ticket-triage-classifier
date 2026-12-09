@@ -1,4 +1,6 @@
-from .classifier import ticket_classification
+from .classifier import ticket_classification, get_retry_delay, wait_for_retry
+from groq import RateLimitError, APIConnectionError, APIStatusError, AuthenticationError, PermissionDeniedError, InternalServerError, BadRequestError, NotFoundError, UnprocessableEntityError, APITimeoutError
+
 
 
 greetings = '''
@@ -11,16 +13,51 @@ def main():
     while True:
         user_input = input(greetings)
         if user_input == '1':
-            user_prompt = input("Enter your support ticket: ")
-            ticket = ticket_classification(user_prompt)
-            print("Description : ", user_prompt)
-            print("Category : ",ticket.category)
-            print("Priority : ",ticket.priority)
-            print("Needs Human Requirement : ",ticket.needs_human)
+            try:
+                user_prompt = input("Enter your support ticket: ")
+                ticket = ticket_classification(user_prompt)
+                print("Description : ", user_prompt)
+                print("Category : ",ticket.category)
+                print("Priority : ",ticket.priority)
+                print("Needs Human Requirement : ",ticket.needs_human)
+
+            except RateLimitError as e:
+                delay = get_retry_delay(e) or 30
+                wait_for_retry(delay)
+            except APITimeoutError as e:
+                print("Groq API request timed out.")
+                print("Please try again.")
+            except APIConnectionError as e:
+                print("Unable to connect to the Groq API")
+                print("Please check your internet connection and try again")
+            except AuthenticationError as e:
+                print("Authentication Failed")
+                print("Please check your Groq API key configuration")
+            except PermissionDeniedError as e:
+                print(f"Permission Denied Error ({e.status_code}): {e}")
+            except InternalServerError as e:
+                print("Groq Server is temporarily unavailable")
+                print("Please try again later")
+            except BadRequestError as e:
+                print("Invalid API request")
+                print("Please check the request configuration")
+            except NotFoundError as e:
+                print("Request resource Not Found")
+                print("Please check and try again")
+            except UnprocessableEntityError as e:
+                print("Request cannot be processed")
+                print("Please check and try again")
+            except APIStatusError as e:
+                print(f"API Error ({e.status_code}): {e}")
+            except Exception as e:
+                print(f"An unexpected error occurred, error : {e}")
+
         elif user_input == '2':
             break
         else:
             print("Invalid input please try again")
+
+        
 
 if __name__ == "__main__":
     main()

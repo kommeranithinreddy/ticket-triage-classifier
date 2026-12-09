@@ -1,7 +1,8 @@
 from json import loads
-
+import groq
 from .llm_client import chat_completion
 from .models import TicketClassification
+from time import sleep
 
 system_prompt = '''
 ROLE:
@@ -75,3 +76,22 @@ def ticket_classification(user_prompt : str) -> TicketClassification:
     data = loads(response.choices[0].message.content)
     ticket = TicketClassification(**data)
     return ticket
+
+
+def get_retry_delay(error : groq.RateLimitError)  -> int | None:
+    try:
+        retry_after = error.response.headers.get("retry-after")
+        if retry_after is None:
+            return None
+        return int(retry_after)
+
+    except ValueError:
+        return None
+
+
+def wait_for_retry(delay : int):
+    print("Rate limit reached. Please wait.")
+    for remaining in range(delay, 0, -1):
+        print(f"\rRetrying in {remaining} seconds...", end="", flush=True)
+        sleep(1)
+    print("\rYou can submit another request now.     ")
