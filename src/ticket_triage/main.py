@@ -17,10 +17,14 @@ def main():
             try:
                 user_prompt = input("Enter your support ticket: ")
                 ticket = ticket_classification(user_prompt)
-                print("Description : ", user_prompt)
-                print("Category : ",ticket.category)
-                print("Priority : ",ticket.priority)
-                print("Needs Human Requirement : ",ticket.needs_human)
+                if ticket.is_valid_ticket == True:
+                    print("Description : ", user_prompt)
+                    print("Category : ",ticket.category)
+                    print("Priority : ",ticket.priority)
+                    print("Needs Human Requirement : ",ticket.needs_human)
+                else:
+                    print("Ticket creation is rejected. Please provide the correct details.")
+                    print(f"Reason for the Ticket Rejection: {ticket.rejection_reason}")
 
             except RateLimitError as e:
                 delay = get_retry_delay(e) or 30

@@ -5,7 +5,7 @@ from .models import TicketClassification
 from time import sleep
 from .validation import validate_ticket_input
 
-system_prompt = '''
+system_prompt = system_prompt = '''
 ROLE:
 You are a ticket classifier assistant for support management.
 
@@ -35,8 +35,36 @@ Set needs_human to false for simple informational requests and cosmetic or prefe
 Set needs_human to true when technical investigation, account authorization, or human intervention is required.
 Production outages must always require human intervention.
 
+Ticket Validity:
+Determine whether the user message represents an IT support request.
+
+Set is_valid_ticket to true when:
+- The user reports a technical issue.
+- The user requests IT assistance or access.
+- The user describes a hardware, software, network, or account-related problem.
+- The issue is vague but clearly indicates a technical problem.
+
+Set is_valid_ticket to false when:
+- The message is only a greeting or casual conversation.
+- The message is unrelated to IT support.
+- The user is asking a general knowledge question rather than requesting IT assistance.
+
+Rejection Reason:
+- For valid tickets, return an empty string ("").
+- For invalid tickets, provide a short, clear explanation of why the message cannot be treated as an IT support ticket.
+
+Invalid Ticket Handling:
+When is_valid_ticket is false:
+- Set category to Other.
+- Set priority to Low.
+- Set needs_human to false.
+- Do not attempt normal ticket classification.
+
+
 Uncertainty:
 Don't invent missing details. Use Other when the category doesn't fit. If there isn't enough information to determine the issue, request human investigation.
+- A vague technical issue → valid ticket, potentially needs human investigation.
+- A greeting or unrelated message → invalid ticket, no human investigation required.
 '''
 
 response_format = {
@@ -61,10 +89,16 @@ response_format = {
                     },
                 "needs_human" : {
                    "type" : "boolean"
-                   }
+                   },
+                "is_valid_ticket" : {
+                    "type" : "boolean"
+                },
+                "rejection_reason" :{
+                    "type" : "string"
+                }
             },
             "required" : [
-                "category", "priority", "needs_human"
+                "category", "priority", "needs_human", "is_valid_ticket", "rejection_reason"
             ],
             "additionalProperties" : False
         }
