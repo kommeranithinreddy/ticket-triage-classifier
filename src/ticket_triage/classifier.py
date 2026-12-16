@@ -5,7 +5,7 @@ from .models import TicketClassification
 from time import sleep
 from .validation import validate_ticket_input
 
-system_prompt = system_prompt = '''
+system_prompt = '''
 ROLE:
 You are a ticket classifier assistant for support management.
 

@@ -2,22 +2,45 @@ from .classifier import ticket_classification, get_retry_delay, wait_for_retry
 from groq import RateLimitError, APIConnectionError, APIStatusError, AuthenticationError, PermissionDeniedError, InternalServerError, BadRequestError, NotFoundError, UnprocessableEntityError, APITimeoutError
 from json import JSONDecodeError
 from pydantic import ValidationError
+from .database import initialize_database, save_ticket, get_all_tickets, get_ticket_by_id
+
+def display_ticket(ticket: tuple) -> None:
+    ticket_id, description, category, priority, needs_human, created_at = ticket
+
+    print("\n========== TICKET DETAILS ==========")
+    print(f"Ticket ID    : TKT-{ticket_id:04d}")
+    print(f"Description  : {description}")
+    print(f"Category     : {category}")
+    print(f"Priority     : {priority}")
+    print(f"Needs Human  : {'Yes' if needs_human else 'No'}")
+    print(f"Created At   : {created_at}")
+    print("====================================")
 
 
 greetings = '''
-Please provide your input to continue:
-1 - Raise a request,
-2 - quit
+================================
+       TICKET TRIAGE SYSTEM
+================================
+
+1. Create Ticket
+2. View All Tickets
+3. View Ticket Details
+4. Exit
+
+Select an option:
 '''
 
 def main():
+    initialize_database()
     while True:
         user_input = input(greetings)
         if user_input == '1':
             try:
                 user_prompt = input("Enter your support ticket: ")
                 ticket = ticket_classification(user_prompt)
-                if ticket.is_valid_ticket == True:
+                if ticket.is_valid_ticket:
+                    ticket_id = save_ticket(user_prompt, ticket.category, ticket.priority, ticket.needs_human)
+                    print(f"Ticket ID : TKT-{ticket_id:04d}")
                     print("Description : ", user_prompt)
                     print("Category : ",ticket.category)
                     print("Priority : ",ticket.priority)
@@ -64,8 +87,24 @@ def main():
                 print(f"Invalid ticket: {e}")
             except Exception as e:
                 print(f"An unexpected error occurred, error : {e}")
-
         elif user_input == '2':
+            tickets = get_all_tickets()
+            for ticket in tickets:
+                display_ticket(ticket)
+
+        elif user_input == '3':
+            try:
+                ticket_id = int(input("Enter ticket id to get the details: "))
+                result = get_ticket_by_id(ticket_id)
+                if result is not None:
+                    display_ticket(result)
+                else:
+                    print("No ticket is available with ID:", ticket_id)
+            except ValueError:
+                print("Invalid ticket ID. Please enter a numeric ID.")
+
+
+        elif user_input == '4':
             break
         else:
             print("Invalid input please try again")
