@@ -36,7 +36,7 @@ def main():
         user_input = input(greetings)
         if user_input == '1':
             try:
-                user_prompt = input("Enter your support ticket: ")
+                user_prompt = input("Enter your support ticket: ").strip()
                 ticket = ticket_classification(user_prompt)
                 if ticket.is_valid_ticket:
                     ticket_id = save_ticket(user_prompt, ticket.category, ticket.priority, ticket.needs_human)
