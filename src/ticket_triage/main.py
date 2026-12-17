@@ -2,7 +2,9 @@ from .classifier import ticket_classification, get_retry_delay, wait_for_retry
 from groq import RateLimitError, APIConnectionError, APIStatusError, AuthenticationError, PermissionDeniedError, InternalServerError, BadRequestError, NotFoundError, UnprocessableEntityError, APITimeoutError
 from json import JSONDecodeError
 from pydantic import ValidationError
+import json
 from .database import initialize_database, save_ticket, get_all_tickets, get_ticket_by_id
+from .file_handler import select_json_file, read_json_file
 
 def display_ticket(ticket: tuple) -> None:
     ticket_id, description, category, priority, needs_human, created_at = ticket
@@ -17,6 +19,69 @@ def display_ticket(ticket: tuple) -> None:
     print("====================================")
 
 
+def process_batch(tickets: list) -> None:
+    total = len(tickets)
+    successful = 0
+    rejected = 0
+    failed = 0
+
+    for record in tickets:
+        record_id = record["record_id"]
+        description = record["description"].strip()
+
+        print(f"\nProcessing Record {record_id}...")
+
+        try:
+            ticket = ticket_classification(description)
+
+            if not ticket.is_valid_ticket:
+                print(f"Record {record_id}: Rejected")
+                print(f"Reason: {ticket.rejection_reason}")
+                rejected += 1
+                continue
+
+            ticket_id = save_ticket(
+                description,
+                ticket.category,
+                ticket.priority,
+                ticket.needs_human
+            )
+
+            print(f"Record {record_id}: Successfully saved as TKT-{ticket_id:04d}")
+            successful += 1
+
+        except RateLimitError as e:
+            print(f"Record {record_id}: Rate limit exceeded - {e}")
+            failed += 1
+
+        except APITimeoutError as e:
+            print(f"Record {record_id}: API request timed out")
+            failed += 1
+
+        except APIConnectionError as e:
+            print(f"Record {record_id}: API connection failed")
+            failed += 1
+
+        except APIStatusError as e:
+            print(f"Record {record_id}: API error ({e.status_code})")
+            failed += 1
+
+        except (JSONDecodeError, ValidationError, ValueError) as e:
+            print(f"Record {record_id}: Invalid classification response - {e}")
+            failed += 1
+
+        except Exception as e:
+            print(f"Record {record_id}: Unexpected error - {type(e).__name__}: {e}")
+            failed += 1
+
+    print("\n========== BATCH SUMMARY ==========")
+    print(f"Total Records : {total}")
+    print(f"Successful    : {successful}")
+    print(f"Rejected      : {rejected}")
+    print(f"Failed        : {failed}")
+    print("===================================")
+
+
 greetings = '''
 ================================
        TICKET TRIAGE SYSTEM
@@ -25,7 +90,8 @@ greetings = '''
 1. Create Ticket
 2. View All Tickets
 3. View Ticket Details
-4. Exit
+4. Batch Processing
+5. Exit
 
 Select an option:
 '''
@@ -103,8 +169,25 @@ def main():
             except ValueError:
                 print("Invalid ticket ID. Please enter a numeric ID.")
 
-
         elif user_input == '4':
+            file_path = select_json_file()
+            
+            if file_path:  
+                try:
+                    tickets = read_json_file(file_path)
+                    print(f"Successfully loaded {len(tickets)} ticket records.")
+                    process_batch(tickets)
+
+                except json.JSONDecodeError:
+                    print("Invalid JSON file. Please check its syntax.")
+                except ValueError as e:
+                    print(f"Invalid file structure: {e}")
+                except OSError as e:
+                    print(f"Unable to read file: {e}")
+            else:
+                print("No file selected.")
+
+        elif user_input == '5':
             break
         else:
             print("Invalid input please try again")
