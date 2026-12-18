@@ -4,7 +4,7 @@ from json import JSONDecodeError
 from pydantic import ValidationError
 import json
 from pathlib import Path
-from .database import initialize_database, save_ticket, get_all_tickets, get_ticket_by_id
+from .database import initialize_database, save_ticket, get_all_tickets, get_ticket_by_id, update_ticket_classification
 from .file_handler import select_file, read_json_file, read_csv_file
 
 def display_ticket(ticket: tuple) -> None:
@@ -83,6 +83,109 @@ def process_batch(tickets: list) -> None:
     print("===================================")
 
 
+def review_ticket() -> None:
+    ticket_input = input("Enter Ticket ID (e.g. TKT-0005): ").strip().upper()
+
+    if not ticket_input.startswith("TKT-"):
+        print("Invalid ticket ID format.")
+        return
+
+    try:
+        ticket_id = int(ticket_input[4:])
+    except ValueError:
+        print("Invalid ticket ID format.")
+        return
+
+    if ticket_id <= 0:
+        print("Invalid ticket ID.")
+        return
+
+    ticket = get_ticket_by_id(ticket_id)
+
+    if ticket is None:
+        print(f"Ticket {ticket_input} not found.")
+        return
+
+    display_ticket(ticket)
+
+    print("\n========== CORRECT CLASSIFICATION ==========")
+
+    categories = ["Application", "Network", "Hardware", "Access", "Other"]
+
+    print("\nAvailable Categories:")
+    for index, category in enumerate(categories, start=1):
+        print(f"{index}. {category}")
+
+    print(f"\nCurrent Category: {ticket[2]}")
+    new_category = input("Choose category (1-5, Enter to keep current): ").strip()
+
+    if new_category:
+        if not new_category.isdigit() or not 1 <= int(new_category) <= len(categories):
+            print("Invalid category selection.")
+            return
+        new_category = categories[int(new_category) - 1]
+    else:
+        new_category = ticket[2]
+
+
+    priorities = ["Low", "Medium", "High", "Critical"]
+
+    print("\nAvailable Priorities:")
+    for index, priority in enumerate(priorities, start=1):
+        print(f"{index}. {priority}")
+
+    print(f"\nCurrent Priority: {ticket[3]}")
+    new_priority = input("Choose priority (1-4, Enter to keep current): ").strip()
+
+    if new_priority:
+        if not new_priority.isdigit() or not 1 <= int(new_priority) <= len(priorities):
+            print("Invalid priority selection.")
+            return
+        new_priority = priorities[int(new_priority) - 1]
+    else:
+        new_priority = ticket[3]
+
+    print("\nNeeds Human?")
+    print("1. Yes")
+    print("2. No")
+
+    current_needs_human = "Yes" if ticket[4] else "No"
+    print(f"Current Value: {current_needs_human}")
+
+    new_needs_human = input("Choose option (1-2, Enter to keep current): ").strip()
+
+    if new_needs_human:
+        if new_needs_human not in ["1", "2"]:
+            print("Invalid selection.")
+            return
+        new_needs_human = new_needs_human == "1"
+    else:
+        new_needs_human = bool(ticket[4])
+
+    print("\n========== UPDATED CLASSIFICATION ==========")
+    print(f"Category    : {new_category}")
+    print(f"Priority    : {new_priority}")
+    print(f"Needs Human : {'Yes' if new_needs_human else 'No'}")
+
+    confirmation = input("\nSave these changes? (Yes/No): ").strip().lower()
+
+    if confirmation != "yes":
+        print("Changes discarded.")
+        return
+
+    updated = update_ticket_classification(
+        ticket_id,
+        new_category,
+        new_priority,
+        new_needs_human
+    )
+
+    if updated:
+        print("Ticket classification updated successfully.")
+    else:
+        print("Unable to update ticket.")
+
+
 greetings = '''
 ================================
        TICKET TRIAGE SYSTEM
@@ -92,7 +195,8 @@ greetings = '''
 2. View All Tickets
 3. View Ticket Details
 4. Batch Processing
-5. Exit
+5. Review / Correct Ticket
+6. Exit
 
 Select an option:
 '''
@@ -160,15 +264,27 @@ def main():
                 display_ticket(ticket)
 
         elif user_input == '3':
+            ticket_input = input("Enter Ticket ID (e.g. TKT-0004): ").strip().upper()
+
+            if not ticket_input.startswith("TKT-"):
+                print("Invalid ticket ID format. Use TKT-0004.")
+                continue
+
             try:
-                ticket_id = int(input("Enter ticket id to get the details: "))
+                ticket_id = int(ticket_input[4:])
+
+                if ticket_id <= 0:
+                    raise ValueError
+
                 result = get_ticket_by_id(ticket_id)
+
                 if result is not None:
                     display_ticket(result)
                 else:
-                    print("No ticket is available with ID:", ticket_id)
+                    print(f"Ticket {ticket_input} not found.")
+
             except ValueError:
-                print("Invalid ticket ID. Please enter a numeric ID.")
+                print("Invalid ticket ID. Use a format like TKT-0004.")
 
         elif user_input == '4':
             file_path = select_file()
@@ -196,8 +312,12 @@ def main():
                     print(f"Unable to read file: {e}")
             else:
                 print("No file selected.")
-
+        
         elif user_input == '5':
+            review_ticket()
+
+        elif user_input == '6':
+            print("Exiting Ticket Triage Classifier.")
             break
         else:
             print("Invalid input please try again")

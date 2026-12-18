@@ -90,3 +90,33 @@ def get_ticket_by_id(ticket_id: int) -> tuple | None:
     finally:
         connection.close()
 
+def update_ticket_classification(
+    ticket_id: int,
+    category: str,
+    priority: str,
+    needs_human: bool
+) -> bool:
+    connection = sqlite3.connect(DATABASE_PATH)
+
+    try:
+        cursor = connection.cursor()
+
+        cursor.execute(
+            '''
+            UPDATE tickets
+            SET category = ?,
+                priority = ?,
+                needs_human = ?
+            WHERE ticket_id = ?
+            ''',
+            (category, priority, needs_human, ticket_id)
+        )
+
+        if cursor.rowcount == 0:
+            return False
+
+        connection.commit()
+        return True
+
+    finally:
+        connection.close()
