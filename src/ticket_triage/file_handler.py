@@ -1,14 +1,18 @@
 from tkinter import Tk, filedialog
 import json
+import csv
 
-
-def select_json_file() -> str | None:
+def select_file() -> str | None:
     root = Tk()
     root.withdraw()
 
     file_path = filedialog.askopenfilename(
         title="Select Ticket JSON File",
-        filetypes=[("JSON Files", "*.json")]
+        filetypes=[
+            ("Supported Files", "*.json *.csv"),
+            ("JSON Files", "*.json"),
+            ("CSV Files", "*.csv")
+        ]
     )
 
     root.destroy()
@@ -37,5 +41,32 @@ def read_json_file(file_path: str) -> list:
 
             if not isinstance(record["description"], str) or not record["description"].strip():
                 raise ValueError(f"description at position {index} must be a non-empty string")
+
+    return data
+
+def read_csv_file(file_path: str) -> list:
+    with open(file_path, "r", encoding="utf-8", newline="") as file:
+        reader = csv.DictReader(file)
+
+        required_columns = {"record_id", "description"}
+
+        if not reader.fieldnames or not required_columns.issubset(reader.fieldnames):
+            raise ValueError("CSV must contain record_id and description columns")
+
+        data = list(reader)
+
+    for index, record in enumerate(data, start=1):
+        try:
+            record_id = int(record["record_id"])
+        except (ValueError, TypeError):
+            raise ValueError(f"Invalid record_id at row {index}")
+
+        description = record["description"]
+
+        if not isinstance(description, str) or not description.strip():
+            raise ValueError(f"Invalid description at row {index}")
+
+        record["record_id"] = record_id
+        record["description"] = description.strip()
 
     return data

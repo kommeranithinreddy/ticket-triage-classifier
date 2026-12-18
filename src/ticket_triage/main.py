@@ -3,8 +3,9 @@ from groq import RateLimitError, APIConnectionError, APIStatusError, Authenticat
 from json import JSONDecodeError
 from pydantic import ValidationError
 import json
+from pathlib import Path
 from .database import initialize_database, save_ticket, get_all_tickets, get_ticket_by_id
-from .file_handler import select_json_file, read_json_file
+from .file_handler import select_file, read_json_file, read_csv_file
 
 def display_ticket(ticket: tuple) -> None:
     ticket_id, description, category, priority, needs_human, created_at = ticket
@@ -170,11 +171,20 @@ def main():
                 print("Invalid ticket ID. Please enter a numeric ID.")
 
         elif user_input == '4':
-            file_path = select_json_file()
+            file_path = select_file()
+            file_extension = Path(file_path).suffix.lower()
             
             if file_path:  
                 try:
-                    tickets = read_json_file(file_path)
+                    if file_extension == ".json":
+                        tickets = read_json_file(file_path)
+
+                    elif file_extension == ".csv":
+                        tickets = read_csv_file(file_path)
+
+                    else:
+                        raise ValueError("Unsupported file format")
+
                     print(f"Successfully loaded {len(tickets)} ticket records.")
                     process_batch(tickets)
 
