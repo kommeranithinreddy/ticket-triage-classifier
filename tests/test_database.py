@@ -95,3 +95,81 @@ def test_initialize_database(setup_database):
 
     # Verify initialization can run again safely.
     database.initialize_database()
+
+def test_update_ticket_classification(monkeypatch, tmp_path):
+    import src.ticket_triage.database as database
+
+    test_db = tmp_path / "test.db"
+    monkeypatch.setattr(database, "DATABASE_PATH", test_db)
+
+    database.initialize_database()
+
+    ticket_id = database.save_ticket(
+        "Unable to connect to VPN",
+        "Network",
+        "High",
+        True
+    )
+
+    result = database.update_ticket_classification(
+        ticket_id,
+        "Network",
+        "Medium",
+        False
+    )
+
+    assert result is True
+
+    ticket = database.get_ticket_by_id(ticket_id)
+
+    assert ticket[2] == "Network"
+    assert ticket[3] == "Medium"
+    assert ticket[4] == 0
+
+
+def test_update_nonexistent_ticket(monkeypatch, tmp_path):
+    import src.ticket_triage.database as database
+
+    test_db = tmp_path / "test.db"
+    monkeypatch.setattr(database, "DATABASE_PATH", test_db)
+
+    database.initialize_database()
+
+    result = database.update_ticket_classification(
+        999,
+        "Hardware",
+        "High",
+        True
+    )
+
+    assert result is False
+
+
+def test_update_preserves_description_and_created_at(monkeypatch, tmp_path):
+    import src.ticket_triage.database as database
+
+    test_db = tmp_path / "test.db"
+    monkeypatch.setattr(database, "DATABASE_PATH", test_db)
+
+    database.initialize_database()
+
+    ticket_id = database.save_ticket(
+        "My laptop screen is flickering",
+        "Hardware",
+        "Medium",
+        True
+    )
+
+    original_ticket = database.get_ticket_by_id(ticket_id)
+
+    database.update_ticket_classification(
+        ticket_id,
+        "Hardware",
+        "Low",
+        False
+    )
+
+    updated_ticket = database.get_ticket_by_id(ticket_id)
+
+    assert updated_ticket[1] == original_ticket[1]
+    assert updated_ticket[5] == original_ticket[5]
