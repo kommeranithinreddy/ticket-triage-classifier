@@ -40,7 +40,7 @@ def test_rate_limit_fallback():
         )):
         with patch.object(main_module, "get_retry_delay", return_value = None):
             with patch.object(main_module, "wait_for_retry") as mock_wait:
-                with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+                with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
                     main_module.main()
 
 
@@ -57,7 +57,7 @@ def test_rate_limit_with_retry_delay():
         )):
         with patch.object(main_module, "get_retry_delay", return_value = 15):
             with patch.object(main_module, "wait_for_retry") as mock_wait:
-                with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+                with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
                     main_module.main()
 
 
@@ -71,7 +71,7 @@ def test_rate_limit_with_retry_delay(capsys):
         side_effect = groq.APIConnectionError(
             request = Mock()                 
         )):
-        with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
             main_module.main()
             captured = capsys.readouterr()
         assert "Unable to connect to the Groq API" in captured.out
@@ -87,7 +87,7 @@ def test_api_status_error(capsys):
             response = Mock(status_code = 500, request = Mock()),
             body = None                 
         )):
-        with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
             main_module.main()
             captured = capsys.readouterr()
         assert "API Error (500): Internal Server Error" in captured.out
@@ -101,7 +101,7 @@ def test_api_authentication(capsys):
             response = Mock(status_code = 401, request = Mock()),
             body = None                 
         )):
-        with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
             main_module.main()
             captured = capsys.readouterr()
         assert "Authentication Failed" in captured.out
@@ -116,7 +116,7 @@ def test_permission_denied(capsys):
             response = Mock(status_code = 403, request = Mock()),
             body = None                 
         )):
-        with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
             main_module.main()
             captured = capsys.readouterr()
         assert "Permission Denied Error (403): Permission Denied Error" in captured.out
@@ -130,7 +130,7 @@ def test_internal_server_error(capsys):
             response = Mock(status_code = 500, request = Mock()),
             body = None                 
         )):
-        with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
             main_module.main()
             captured = capsys.readouterr()
         assert "Groq Server is temporarily unavailable" in captured.out
@@ -146,7 +146,7 @@ def test_bad_request_error(capsys):
             response = Mock(status_code = 400, request = Mock()),
             body = None                 
         )):
-        with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
             main_module.main()
             captured = capsys.readouterr()
         assert "Invalid API request" in captured.out
@@ -161,7 +161,7 @@ def test_resource_not_found_error(capsys):
             response = Mock(status_code = 404, request = Mock()),
             body = None                 
         )):
-        with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
             main_module.main()
             captured = capsys.readouterr()
         assert "Request resource Not Found" in captured.out
@@ -176,7 +176,7 @@ def test_unprocessable_entity_error(capsys):
             response = Mock(status_code = 422, request = Mock()),
             body = None                 
         )):
-        with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
             main_module.main()
             captured = capsys.readouterr()
         assert "Request cannot be processed" in captured.out
@@ -190,7 +190,7 @@ def test_api_timeout_error(capsys):
         side_effect = groq.APITimeoutError(
             request = Mock()            
         )):
-        with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
             main_module.main()
             captured = capsys.readouterr()
         assert "Groq API request timed out." in captured.out
@@ -203,7 +203,7 @@ def test_unexpected_error(capsys):
         side_effect = RuntimeError(
             "Run Time Error"     
         )):
-        with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
             main_module.main()
             captured = capsys.readouterr()
         assert "An unexpected error occurred, error : Run Time Error" in captured.out
@@ -218,7 +218,7 @@ def test_invalid_json_response(capsys):
             "example.json",
             1     
         )):
-        with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
             main_module.main()
             captured = capsys.readouterr()
         assert "Unable to Process the LLM response" in captured.out
@@ -233,7 +233,7 @@ def test_invalid_validation(capsys):
             "example.json",
             1     
         )):
-        with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
             main_module.main()
             captured = capsys.readouterr()
         assert "Unable to Process the LLM response" in captured.out
@@ -252,7 +252,7 @@ def test_invalid_validation(capsys):
         main_module, 
         "ticket_classification",
         side_effect = raise_validation_error):
-        with patch("builtins.input", side_effect = ["1", "Test ticket", "5"]):
+        with patch("builtins.input", side_effect = ["1", "Test ticket", "6"]):
             main_module.main()
             captured = capsys.readouterr()
         assert "The LLM response failed validation." in captured.out
